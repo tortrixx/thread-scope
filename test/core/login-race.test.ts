@@ -23,19 +23,19 @@ vi.mock("axios", () => ({
 const mockGet = vi.mocked(axios.get);
 const mockPost = vi.mocked(axios.post);
 
-// 服务器响应构造（模拟 BYR 行为）：
+// 服务器响应构造（模拟论坛行为）：
 // - guest 会话（未登录/游客请求的响应头）
 const guestCookies = [
-  "nforum[UTMPUSERID]=guest; path=/; domain=bbs.byr.cn",
-  "nforum[UTMPKEY]=6406523; path=/; domain=bbs.byr.cn",
-  "nforum[UTMPNUM]=14820; path=/; domain=bbs.byr.cn",
+  "nforum[UTMPUSERID]=guest; path=/; domain=bbs.example.cn",
+  "nforum[UTMPKEY]=guestkey; path=/; domain=bbs.example.cn",
+  "nforum[UTMPNUM]=12345; path=/; domain=bbs.example.cn",
 ];
 // - 登录会话（login 成功后的响应头）
 const loginCookies = [
-  "nforum[UTMPUSERID]=Always117; path=/; domain=bbs.byr.cn",
-  "nforum[UTMPKEY]=realkey; path=/; domain=bbs.byr.cn",
-  "nforum[UTMPNUM]=42; path=/; domain=bbs.byr.cn",
-  "nforum[PASSWORD]=encrypted; path=/; domain=bbs.byr.cn",
+  "nforum[UTMPUSERID]=user_a; path=/; domain=bbs.example.cn",
+  "nforum[UTMPKEY]=realkey; path=/; domain=bbs.example.cn",
+  "nforum[UTMPNUM]=1; path=/; domain=bbs.example.cn",
+  "nforum[PASSWORD]=encrypted; path=/; domain=bbs.example.cn",
 ];
 // 未登录错误页（HTTP 200，无 table 内容）
 const notLoggedInHtml = '<div class="error"><h5>产生错误的可能原因：</h5><li>您未登录,请登录后继续操作</li></div>';
@@ -65,7 +65,7 @@ function setupMocks(options: { sectionDelay?: () => Promise<void> } = {}): void 
   mockPost.mockImplementation(() =>
     Promise.resolve({
       headers: { "set-cookie": loginCookies },
-      data: { ajax_st: 1, user_name: "hajikuan", is_login: true },
+      data: { ajax_st: 1, user_name: "user_a", is_login: true },
     }),
   );
 }
@@ -93,7 +93,7 @@ describe("login 与并行请求的 cookie 竞态", () => {
     await fetchP;
 
     expect(await loginP).toMatchObject({ isLogin: true });
-    expect(getCookie()).toContain("nforum[UTMPUSERID]=Always117");
+    expect(getCookie()).toContain("nforum[UTMPUSERID]=user_a");
     expect(getCookie()).toContain("nforum[PASSWORD]=encrypted");
     expect(getCookie()).not.toContain("nforum[UTMPUSERID]=guest");
   });
@@ -112,7 +112,7 @@ describe("login 与并行请求的 cookie 竞态", () => {
     await fetchP;
 
     expect(await loginP).toMatchObject({ isLogin: true });
-    expect(getCookie()).toContain("nforum[UTMPUSERID]=Always117");
+    expect(getCookie()).toContain("nforum[UTMPUSERID]=user_a");
     expect(getCookie()).toContain("nforum[PASSWORD]=encrypted");
     expect(getCookie()).not.toContain("nforum[UTMPUSERID]=guest");
   });
